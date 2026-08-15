@@ -1,9 +1,10 @@
 import React from 'react';
+import { supabase } from '../supabaseClient';
 
 export default function RentalModal({ activeModalItem, setActiveModalItem, rentStartDate, setRentStartDate, rentEndDate, setRentEndDate, rentalDays, setRentalDays, today, currentUser, setMyRequests, setAllRequests, addNotification, navigate }) {
   if (!activeModalItem) return null;
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     const newReq = {
       ...activeModalItem,
       reqId: Date.now(),
@@ -14,6 +15,7 @@ export default function RentalModal({ activeModalItem, setActiveModalItem, rentS
       requesterName: currentUser.name,
       requesterEmail: currentUser.email,
     };
+    // Optimistic update
     setMyRequests(prev => [...prev, newReq]);
     setAllRequests(prev => [...prev, newReq]);
     addNotification(`New rental request for "${activeModalItem.title}" from ${currentUser.name}`, 'lender', 'all');
@@ -21,6 +23,20 @@ export default function RentalModal({ activeModalItem, setActiveModalItem, rentS
     setActiveModalItem(null);
     setRentalDays(1);
     navigate('requests');
+    // Persist to Supabase
+    await supabase.from('rental_requests').insert([{
+      title: activeModalItem.title,
+      block: activeModalItem.block,
+      price: activeModalItem.price,
+      security: activeModalItem.security,
+      emoji: activeModalItem.emoji,
+      rental_days: rentalDays,
+      start_date: rentStartDate,
+      end_date: rentEndDate,
+      status: 'pending',
+      requester_name: currentUser.name,
+      requester_email: currentUser.email,
+    }]);
   };
 
   return (
